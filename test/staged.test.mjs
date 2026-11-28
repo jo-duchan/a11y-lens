@@ -20,6 +20,8 @@ test('TypeScript generics and usage strings are not markup', () => {
     "console.error('usage: fs-copy.mjs replace <src> <dest>')",
     'if (a < b && c > d) {}',
     '/// <reference types="vite/client" />\nexport {}',
+    'const f = <T,>(x: T) => x',
+    'type F = Array<(x: number) => string>',
   ]) {
     assert.equal(looksLikeUI(code), false, code);
   }
@@ -33,13 +35,16 @@ test('JSX and HTML in templates are markup', () => {
     'const tpl = html`<li class="row">${x}</li>`',
     'el.innerHTML = `<img src="a.png"/>`',
     'return <ui.Menu.Item key={k}>x</ui.Menu.Item>',
+    'el.innerHTML = `<img src="${u}"><input type="text">`',
+    'return "a<br>b"',
+    'export default () => <Btn onClick={() => go()} />',
   ]) {
     assert.equal(looksLikeUI(code), true, code);
   }
 });
 
 test('test and mock paths are recognised, and source paths beside them are not', () => {
-  for (const p of ['src/__tests__/A.tsx', 'a/__mocks__/b.js', 'src/A.test.tsx', 'src/A.spec.ts', 'x/y.test.mjs']) {
+  for (const p of ['src/__tests__/A.tsx', 'a/__mocks__/b.js', 'src/A.test.tsx', 'src/A.spec.ts', 'x/y.test.mjs', 'src/Button.test.vue', 'src/a.spec.svelte']) {
     assert.equal(isTestPath(p), true, p);
   }
   for (const p of ['src/A.tsx', 'src/testing/Panel.tsx', 'src/latest.tsx', 'src/Contest.jsx', 'tests.html']) {
