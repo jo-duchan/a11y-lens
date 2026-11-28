@@ -25,7 +25,7 @@ husky - pre-commit hook exited with code 1
 
 ## How it works
 
-1. Collects the **staged** UI files (`.jsx`, `.tsx`, `.html`, `.vue`, `.svelte`, …) and their diffs.
+1. Collects the **staged** UI files (`.jsx`, `.tsx`, `.html`, `.vue`, `.svelte`, …) and their diffs. A `.js`/`.ts` file counts only when it contains a closing or self-closing tag, so generics like `Promise<void>` do not pull it in. Test files (`__tests__/`, `__mocks__/`, `*.test.*`, `*.spec.*`) are skipped; pass one by path to review it anyway.
 2. Sends them — together with a distilled rule set (`skills/a11y-lens/references/*.md`, drawn from WAI-ARIA APG, WCAG 2.2, eslint-plugin-jsx-a11y and axe-core coverage) — to a headless agent CLI: `claude -p`, `codex exec`, or `cursor-agent -p`, whichever is installed.
 3. Parses the structured findings and gates the commit on `error` severity. Warnings report but never block (unless `--strict`).
 
