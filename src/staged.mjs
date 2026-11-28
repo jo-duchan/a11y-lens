@@ -18,9 +18,26 @@ function extensionOf(path) {
   return dot === -1 ? '' : path.slice(dot).toLowerCase();
 }
 
-function looksLikeUI(content) {
-  // JSX/HTML-ish: an opening tag followed by attributes, `/>` or `>`.
-  return /<([a-z][\w-]*|[A-Z]\w*)(\s[^<>]*)?\/?>/.test(content);
+// A closing tag (`</div>`, `</>`) or a self-closing one (`<Icon />`). An opening tag alone is not
+// enough: TypeScript generics (`Promise<void>`, `Map<string, number>`) and usage strings
+// (`<src> <dest>`) look exactly like one, and matched over half the .ts files of a real monorepo.
+// Neither can end in `/>` or begin with `</`, while markup almost never lacks both.
+const MARKUP = /<\/([A-Za-z][\w.:-]*)?\s*>|<[A-Za-z][\w.:-]*(\s[^<>]*)?\/>/;
+
+// `/// <reference types="…" />` is self-closing too, and sits at the top of many declaration files.
+const TRIPLE_SLASH = /^[ \t]*\/\/\/.*$/gm;
+
+export function looksLikeUI(content) {
+  return MARKUP.test(content.replace(TRIPLE_SLASH, ''));
+}
+
+// Tests render markup but ship none of it to a user, so reviewing them spends the agent call and
+// the prompt budget on files nobody navigates. Only staged collection skips them: a path given on
+// the command line is reviewed, since someone asked for it.
+const TEST_PATH = /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+
+export function isTestPath(path) {
+  return TEST_PATH.test(path);
 }
 
 /**
@@ -43,6 +60,7 @@ export function collectStagedUIFiles() {
     const isUI = UI_EXTENSIONS.has(ext);
     const isMaybeUI = MAYBE_UI_EXTENSIONS.has(ext);
     if (!isUI && !isMaybeUI) continue;
+    if (isTestPath(path)) continue;
 
     let content;
     try {
